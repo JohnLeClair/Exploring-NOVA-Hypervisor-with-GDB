@@ -1,0 +1,26 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "NOVA: debug in QEMU (aarch64)",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build-aarch64-dbg/aarch64-qemu-nova",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "miDebuggerPath": "${env:HOME}/tools/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-gdb",
+            "miDebuggerServerAddress": "localhost:1234",
+            "debugServerPath": "${workspaceFolder}/.vscode/qemu-gdb.sh",
+            "serverStarted": "QEMU-READY",
+            "filterStdout": true,
+            "filterStderr": true,
+            "serverLaunchTimeout": 20000,
+            "stopAtEntry": false,
+            "stopAtConnect": true,
+            "preLaunchTask": "NOVA: build debug",
+            "setupCommands": [
+                { "text": "-enable-pretty-printing", "ignoreFailures": true }
+            ]
+        }
+    ]
+}

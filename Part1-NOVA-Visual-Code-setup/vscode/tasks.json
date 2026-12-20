@@ -1,0 +1,43 @@
+{
+    // ARCH/BOARD/PREFIX defaults come from Makefile.conf (aarch64 + qemu + ~/tools gcc 15.2)
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "NOVA: build",
+            "type": "shell",
+            "command": "make -j$(nproc)",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["relative", "${workspaceFolder}"] }
+        },
+        {
+            "label": "NOVA: run in QEMU",
+            "type": "shell",
+            "command": "make -j$(nproc) run",
+            "problemMatcher": []
+        },
+        {
+            "label": "NOVA: clean",
+            "type": "shell",
+            "command": "make clean && make BLD_DIR=build-aarch64-dbg clean",
+            "problemMatcher": []
+        },
+        {
+            "label": "NOVA: build debug",
+            "type": "shell",
+            "command": "make -j$(nproc) BLD_DIR=build-aarch64-dbg OFLAGS='-Os -g' LFLAGS=\"--defsym=GIT_VER=0x$(git rev-parse --short=7 HEAD) --gc-sections --warn-common -static -n -T\" build-aarch64-dbg/aarch64-qemu-nova.elf",
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["relative", "${workspaceFolder}"] }
+        },
+        {
+            "label": "NOVA x86_64: build",
+            "type": "shell",
+            "command": "make -j$(nproc) ARCH=x86_64",
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["relative", "${workspaceFolder}"] }
+        },
+        {
+            "label": "NOVA x86_64: run in QEMU (KVM)",
+            "type": "shell",
+            "command": "make -j$(nproc) ARCH=x86_64 run",
+            "problemMatcher": []
+        }
+    ]
+}
