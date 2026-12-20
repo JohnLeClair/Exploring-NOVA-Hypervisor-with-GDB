@@ -3,7 +3,7 @@
 # Launched by the C/C++ debugger (launch.json "debugServerPath"); prints
 # QEMU-READY once the stub is listening, then relays the NOVA serial console.
 
-cd "$(dirname "$0")/.." || exit 1
+cd "$(dirname "$0")/../NOVA" || exit 1
 IMG=build-aarch64-dbg/aarch64-qemu-nova.elf
 PORT=${GDB_PORT:-1234}   # must match miDebuggerServerAddress in launch.json
 

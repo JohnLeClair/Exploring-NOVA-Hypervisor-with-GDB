@@ -1,0 +1,39 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}/NOVA",
+        "env": {
+            "ARCH": "aarch64",
+            "BOARD": "qemu",
+            "PREFIX_aarch64": "${env:HOME}/tools/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-"
+        }
+    },
+    "tasks": [
+        {
+            "label": "NOVA: build",
+            "type": "shell",
+            "command": "make -j$(nproc)",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["relative", "${workspaceFolder}/NOVA"] }
+        },
+        {
+            "label": "NOVA: run in QEMU",
+            "type": "shell",
+            "command": "make -j$(nproc) run",
+            "problemMatcher": []
+        },
+        {
+            // Debug build: keep -Os (-Og fails to link), add -g, and drop -s (strip) from the link flags
+            "label": "NOVA: build debug",
+            "type": "shell",
+            "command": "make -j$(nproc) BLD_DIR=build-aarch64-dbg OFLAGS='-Os -g' LFLAGS=\"--defsym=GIT_VER=0x$(git rev-parse --short=7 HEAD) --gc-sections --warn-common -static -n -T\" build-aarch64-dbg/aarch64-qemu-nova.elf",
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["relative", "${workspaceFolder}/NOVA"] }
+        },
+        {
+            "label": "NOVA: clean",
+            "type": "shell",
+            "command": "make clean && make BLD_DIR=build-aarch64-dbg clean",
+            "problemMatcher": []
+        }
+    ]
+}

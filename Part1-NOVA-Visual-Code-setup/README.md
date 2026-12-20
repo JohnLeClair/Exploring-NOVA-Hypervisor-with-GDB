@@ -7,6 +7,9 @@ GDB debugging from Visual Studio Code.
 By the end you will be able to press **F5** in VS Code and stop on the very
 first instruction NOVA executes.
 
+Note on Claude usage: I used Claude to clean up my original README.md notes. It is 
+good at Readme cleanup/beautify tasks (making pretty tables, etc) and doesn't cause human brain drain. 
+
 ```
 NOVA Microhypervisor #ec4a879-0x0 (aarch64): ... [gcc 15.2.1]
 
@@ -21,20 +24,25 @@ NOVA Microhypervisor #ec4a879-0x0 (aarch64): ... [gcc 15.2.1]
 
 > `ROOT: No image provided` is expected. NOVA is only the microhypervisor; with
 > no root task (user-space program) loaded it boots, prints this, and idles the CPUs.
+> I will be adding Part 2: which will be addint a very simple root task. The one I tinkered
+> with learning how this worked.
 
 ## What's in this folder
 
-| File | Purpose |
-| :--- | :--- |
-| `Makefile.conf` | NOVA build configuration: `ARCH=aarch64`, `BOARD=qemu`, toolchain prefix |
-| `vscode/tasks.json` | Build / run / clean / debug-build tasks |
-| `vscode/launch.json` | F5 debug configuration (C/C++ extension + GDB) |
-| `vscode/qemu-gdb.sh` | Starts QEMU paused with a GDB stub; launched by the debugger |
-| `vscode/c_cpp_properties.json` | IntelliSense include paths and defines |
-| `install.sh` | Copies the above into the `NOVA` submodule |
+This folder is self-contained: open it in VS Code and everything works.
 
-The NOVA source itself is the `NOVA/` submodule at the top of this repository,
-pinned to upstream commit `ec4a8794`.
+| Path | Purpose |
+| :--- | :--- |
+| `NOVA/` | Git submodule: upstream NOVA, pinned to commit `ec4a8794` (`release-26.43.0`) |
+| `.vscode/tasks.json` | Build / run / debug-build / clean tasks, all using NOVA's own Makefile |
+| `.vscode/launch.json` | F5 debug configuration (C/C++ extension + GDB) |
+| `.vscode/qemu-gdb.sh` | Starts QEMU paused with a GDB stub; launched by the debugger |
+| `.vscode/c_cpp_properties.json` | IntelliSense include paths and defines |
+
+The NOVA submodule is never modified. The tasks pass `ARCH=aarch64`,
+`BOARD=qemu` and `PREFIX_aarch64=<toolchain>` to NOVA's Makefile as
+environment variables, and build output goes to `NOVA/build-*`, which NOVA's
+own `.gitignore` ignores.
 
 ## 1. Prerequisites
 
@@ -67,9 +75,9 @@ tar xf arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-elf.tar.xz
 
 (Downloads page: <https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads>.)
 
-If you put the toolchain somewhere else, set `TOOLCHAIN=` in `Makefile.conf`
-and update `miDebuggerPath` in `launch.json` / `compilerPath` in
-`c_cpp_properties.json`.
+If you put the toolchain somewhere else, update the path in three places:
+`PREFIX_aarch64` in `.vscode/tasks.json`, `miDebuggerPath` in
+`.vscode/launch.json`, and `compilerPath` in `.vscode/c_cpp_properties.json`.
 
 ### VS Code
 
@@ -87,23 +95,16 @@ Already cloned without `--recursive`?
 git submodule update --init
 ```
 
-## 3. Install the configuration into NOVA
+## 3. Build and run from the command line (optional)
+
+I added a make run task so VS Code does all of this for you (next section), but ... it's useful to see what
+the tasks run under da hood. 
 
 ```bash
-cd Exploring-NOVA-Hypervisor-with-GDB
+cd Exploring-NOVA-Hypervisor-with-GDB/Part1-NOVA-Visual-Code-setup/NOVA
 ```
 ```bash
-./Part1-NOVA-Visual-Code-setup/install.sh
-```
-
-This copies `Makefile.conf` and the `vscode/` files into `NOVA/` (as
-`NOVA/.vscode/`). NOVA's own `.gitignore` ignores both, so the submodule stays
-stock: `git -C NOVA status` shows nothing.
-
-## 4. Build and run from the command line
-
-```bash
-cd NOVA
+export ARCH=aarch64 BOARD=qemu PREFIX_aarch64=$HOME/tools/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-
 ```
 ```bash
 make -j$(nproc)
@@ -115,7 +116,9 @@ make run
 `make run` boots `build-aarch64/aarch64-qemu-nova.elf` in QEMU with the
 serial console in your terminal. **Quit QEMU with `Ctrl-A` then `X`.**
 
-The QEMU command (from `Makefile.conf`) is:
+The first `make` also creates `NOVA/Makefile.conf` from NOVA's
+`Makefile.conf.example` (it is gitignored). The environment variables above
+take precedence over its defaults, and the QEMU command comes from it:
 
 ```
 qemu-system-aarch64 -m 512 -smp 4 -no-reboot -display none -serial mon:stdio \
@@ -126,10 +129,12 @@ qemu-system-aarch64 -m 512 -smp 4 -no-reboot -display none -serial mon:stdio \
 `virtualization=on` gives the guest EL2, which NOVA needs because it runs as
 the hypervisor.
 
-## 5. Build, run and debug in VS Code
+## 4. Build, run and debug in VS Code
+
+Open **this folder** (not `NOVA/`) in VS Code:
 
 ```bash
-code NOVA
+code Exploring-NOVA-Hypervisor-with-GDB/Part1-NOVA-Visual-Code-setup
 ```
 
 | Action | How |
@@ -154,7 +159,7 @@ code NOVA
 5. NOVA's serial console appears in the **Debug Console** panel.
 6. Stopping the debugger kills QEMU and frees the port.
 
-## 6. Where can I set the first breakpoint?
+## 5. Where can I set the first breakpoint?
 
 Earlier than `init()`. The AArch64 boot path is:
 
@@ -180,16 +185,21 @@ Things to know:
 - Backtraces below `preinit`/`init` stop with "corrupt stack?" because the
   assembly has no unwind info. That's expected.
 
-The same thing from a plain GDB command line:
+The same thing from a plain GDB command line, run from this folder after the
+**NOVA: build debug** task has run once:
 
 ```bash
 .vscode/qemu-gdb.sh &
 ```
 ```bash
-~/tools/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-gdb build-aarch64-dbg/aarch64-qemu-nova -ex "target remote :1234" -ex "break preinit" -ex continue
+~/tools/arm-gnu-toolchain-15.2.rel1-x86_64-aarch64-none-elf/bin/aarch64-none-elf-gdb NOVA/build-aarch64-dbg/aarch64-qemu-nova -ex "target remote :1234" -ex "break preinit" -ex continue
 ```
 
-## Troubleshooting
+To use a different port, set `GDB_PORT` for the script (for example
+`GDB_PORT=1235 .vscode/qemu-gdb.sh &`) and connect GDB to that port. For F5,
+also change `miDebuggerServerAddress` in `launch.json`.
+
+## Troubleshooting (THings I found out the hard way)
 
 **"Port 1234 is already in use" in the Debug Console.** An older QEMU is still
 running. Find it with:
@@ -204,6 +214,5 @@ VS Code never received the ready signal and hung on *"Waiting for
 preLaunchTask…"*. Letting the C/C++ debugger launch QEMU itself
 (`debugServerPath` + `serverStarted`) avoids task readiness entirely.
 
-**x86_64.** `tasks.json` also has `NOVA x86_64: build` / `run in QEMU (KVM)`
-tasks (`make ARCH=x86_64`, host gcc). It boots under KVM, but GDB breakpoints
-don't work under KVM, so F5 debugging is set up for AArch64 only.
+**x86_64.** NOVA also builds for x86_64 (`make ARCH=x86_64` in `NOVA/`, which
+even works with Ubuntu 22.04's gcc 11) and boots under KVM with `make ARCH=x86_64 run`.
